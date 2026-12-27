@@ -2,11 +2,9 @@
 
 ## Scope and confidence
 
-This is an in-place improvement plan, not a rebuild. No application code, integrations, database data, migrations or published app changes were made.
+Read-only review of business pages/components, routes, integration/storage helpers, migration, shared UI references, configuration, tests and logs. No application, integration or live-data changes. Latest build log: **build OK**, not proof of working journeys.
 
-Reviewed: route definitions, business pages/components, storage helpers, Firebase/Cloud setup, migration SQL, shared UI references, configuration, tests and available logs. Latest build log: **build OK**, which does not prove journeys work.
-
-**Unverified:** live Cloud inspection failed because the database pooler was unavailable; the basic security scan did not complete; deep scanning was unavailable outside the Lovable editor. Firebase records/rules, deployed Cloud policies/grants, auth settings and storage settings remain unknown. No accounts were created or messages sent. Mobile findings are source-based, not browser-certified. This is not a clean security result.
+**Limitations:** Cloud queries failed because its pooler was unavailable. Basic security scan did not complete; deep scanning was unavailable outside the editor. Firebase records/rules, deployed Cloud policies/grants/auth/storage remain unverified. No accounts created or messages sent. Mobile findings are source-based, not browser-certified. This is not a clean security result.
 
 ## 1. Existing app and journeys
 
@@ -18,26 +16,21 @@ Reviewed: route definitions, business pages/components, storage helpers, Firebas
 | `/wholesaler` | Profile, Add Product and My Products tabs; **no authentication guard**. |
 | `*` | 404 and home link. |
 
-ProductForm and WholesalerProfileForm handle local validation; Radix/shadcn controls supply fields, tabs, dialogs and toasts. Other UI-library files are largely unused, not implemented business features. No buyer registration, product-detail or supplier-detail/directory journey exists.
+Forms: ProductForm, WholesalerProfileForm. Shared controls: Radix/shadcn inputs, selects, tabs, dialogs, buttons and toasts; other library files are not business features. No buyer registration, product-detail or supplier-detail/directory journey.
 
-**Buyer:** homepage/category → products → local filters → external contact. No registration required.
-
-**Seller:** header List Products → auth → dashboard Profile → save profile → My Products → Add Product. Homepage List Your Products, Start Listing Free and footer For Wholesalers instead bypass auth. Signup does not land directly on Add Product. No logout, password reset or account-aware navigation exists.
+Buyer: homepage/category → local catalog/filters → external contact, without registration.
+Seller: header List Products → auth → Profile → save → My Products → Add Product. Homepage listing buttons/footer instead bypass auth. Signup does not open Add Product directly. No logout/recovery/account-aware navigation.
 
 ## 2. Authentication and persistence conflicts
 
-| System | Confirmed source usage |
-|---|---|
-| Firebase Auth | Login, signup, display-name update and auth listener, only on Auth.tsx. Dashboard actions never check this identity. |
-| Firestore | Signup writes `users/{uid}`: email, fullName, wholesaler userType and timestamps. No profile reads or product storage. Actual successful writes/rules unverified. |
-| Lovable Cloud | Generated client/types and profiles migration exist; business pages do not use the client. Cloud profiles reference Cloud auth users, not Firebase users. |
-| localStorage | `shadiwala_products` and a single `shadiwala_wholesaler`; business data is browser/origin-specific, not account-owned. |
+- **Firebase Auth:** login/signup/display-name update and auth listener, only on Auth.tsx. Dashboard never checks this identity.
+- **Firestore:** signup writes `users/{uid}` with email, fullName, wholesaler userType and timestamps. No profile reads/product storage. Successful writes/rules unverified.
+- **Lovable Cloud:** generated client/types and profiles migration; no business-page usage. Profiles reference Cloud auth users, not Firebase users. No identity bridge.
+- **localStorage:** `shadiwala_products` and one `shadiwala_wholesaler`; browser/origin-specific, not account-owned.
 
-There is no Firebase-to-Cloud identity bridge. The generated Cloud client's session persistence does not mean the app uses Cloud login.
+**Launch blocker:** other buyers/devices cannot see a seller's listings. Preview/published origins have separate stores; accounts sharing a browser share the profile/data. Clearing storage loses listings.
 
-**Launch blocker:** products added on one browser/device are not visible to other buyers. Preview/published origins have separate local data. Accounts sharing a browser share one profile/store; clearing storage loses listings.
-
-Signup creates the Firebase account before updating its name and writing Firestore. The auth listener may redirect before those steps finish, allowing partial signup. This is a confirmed sequencing risk, not a reproduced failure.
+Signup creates the Firebase account before display-name/Firestore updates; the listener may redirect before completion. Partial onboarding is a source-confirmed risk, not a reproduced failure.
 
 ## 3. Products, profiles, search and contact
 
@@ -51,43 +44,39 @@ Signup creates the Firebase account before updating its name and writing Firesto
 
 ## 4. Mobile, accessibility and states
 
-**Present:** responsive 1/2/3/4-column grid, responsive homepage/footer, mobile navigation, labeled main text fields, image alt text, focus styles, dialog primitives, auth busy buttons, validation and empty-list states.
+Present: responsive 1/2/3/4-column grid, homepage/footer layouts, mobile navigation, labeled text fields, image alt text, focus styles/dialog primitives, auth busy buttons, validation and empty states.
 
-**Confirmed source issues:**
-- Dashboard labels disappear below `sm`, leaving unnamed icon tabs. Menu toggle, remove-image and view/delete buttons lack accessible names; menu toggle lacks expanded state.
-- Search/select controls lack explicit associated accessible labels; errors lack aria-invalid/describedby associations. Hidden upload input needs keyboard-accessible activation.
-- Filters total 312 px of fixed widths/gap while the container reserves 64 px: small-phone overflow is likely. Inquiry dialog lacks maximum-height/scroll handling; keyboard clipping requires browser testing.
-- Storage JSON/quota failures have no recovery; no application error boundary, image fallback or distinct product loading state. Auth displays raw provider errors and lacks initial session-loading state.
-- Footer category labels look clickable but do nothing; contact phone/email are plain text.
-- All pages, including Firebase auth, are statically imported. Lazy auth loading is a possible low-risk performance improvement, not a redesign.
+Source issues:
+- Dashboard tab labels disappear on mobile. Those tabs, menu toggle, remove-image and view/delete buttons lack accessible names; toggle lacks expanded state.
+- Search/select controls lack associated labels; errors lack aria-invalid/describedby. Hidden upload input needs keyboard-accessible activation.
+- Fixed filter widths/gap total 312 px, plus 64 px container space: small-phone overflow likely. Inquiry dialog lacks height/scroll handling; keyboard clipping needs testing.
+- No JSON/quota recovery, application error boundary, image fallback or distinct product loading state. Auth displays raw errors and lacks initial session loading.
+- Footer categories look clickable but do nothing; contact phone/email are plain text.
+- Pages, including Firebase auth, load eagerly. Lazy auth loading is a possible performance improvement.
 
-Server logs confirm the Google Fonts import is dropped because it follows Tailwind statements. Existing CDN preconnect does not fix this.
+Logs confirm Google Fonts import is dropped because it follows Tailwind statements. CDN preconnect does not fix it.
 
 ## 5. Security and key risks
 
-| Priority | Confirmed gap / required action |
-|---|---|
-| Critical | Unguarded dashboard and browser-controlled ownership: add session guards **and backend ownership enforcement**. |
-| Critical | No shared account-owned catalog: central persistence is necessary for a real marketplace. |
-| High | Live Firebase/Cloud access rules unknown: inspect and test anonymous, owner and other-account access before release. |
-| High | Shared local profile, phone ownership and copied contacts: use owner IDs and authoritative seller records. |
-| High | Partial signup, no logout/recovery: reliable onboarding/session handling needed. |
-| Medium | Client-only validation/uploads: enforce allowed fields, finite non-negative price, image limits and owner-scoped writes. |
-| Medium | Unsupported verification/scale claims: replace with factual launch copy. |
+**Critical:** unguarded dashboard/browser-controlled ownership; no shared account-owned catalog. Add session guards and backend ownership enforcement, not client checks alone.
 
-The migration file declares RLS and owner-only profiles SELECT/INSERT/UPDATE policies; **deployed protection is unverified**. Its SECURITY DEFINER signup function lacks a pinned search_path in the file; inspect live definition/grants before use. Cloud signup defaults profiles to buyer, whereas Firebase signup always writes wholesaler.
+**High:** deployed Firebase/Cloud access rules unknown; single shared local profile, phone ownership and copied contacts; partial signup and missing logout/recovery. Inspect rules and test anonymous/owner/other-account access before release.
 
-Do not expose the private profiles table to publish seller contacts. Public business contact data must be deliberately published separately from private buyer/account details. Neither Firebase data exposure nor its safe restriction could be confirmed.
+**Medium:** client-only validation/upload assumptions; unsupported verification claims. Enforce allowed fields, finite non-negative prices, image limits and owner-scoped writes; use factual copy.
 
-## 6. Incomplete and placeholder functionality
+Migration file declares RLS and owner-only profiles SELECT/INSERT/UPDATE; deployed protection is unverified. SECURITY DEFINER signup function lacks pinned search_path in the file; inspect live definition/grants. Cloud profile defaults to buyer; Firebase always writes wholesaler.
 
-- Hardcoded **500+ wholesalers, 10K+ products, 50+ cities** are not calculated. “India's #1,” “fastest growing,” “thousands,” “Verified Sellers” and “all wholesalers verified” have no supporting implementation/evidence.
-- No reviews/testimonials implementation or fake-review section was found.
-- Hero visuals are text placeholder tiles; categories use emoji. Social images/Twitter identity still reference Lovable; README is template content.
-- No demo seeding remains. Individual browsers may retain old demos; do not assume all records are demos or delete them.
-- Two toast systems are mounted; QueryClient is unused for business data; App.css is unused boilerplate. Low-priority cleanup only.
-- The only test asserts true equals true: no meaningful business/security tests.
-- No payments/orders/wallets/subscriptions/logistics implementation found. Keep these out.
+Do not expose private profiles to publish seller contacts. Public business contacts must be deliberately published separately from private buyer/account data. Neither Firebase exposure nor safe restriction was confirmed.
+
+## 6. Incomplete/placeholder functionality
+
+- Hardcoded **500+ wholesalers, 10K+ products, 50+ cities** are not data-derived. “India's #1,” “fastest growing,” “thousands” and all-sellers-verified claims lack evidence/implementation.
+- No reviews/testimonials or fake-review section found.
+- Hero uses text placeholder tiles; categories use emoji. Social image/Twitter identity and README retain template content.
+- No demo seeding remains; old browser records may remain. Do not assume all records are demos or delete them.
+- Two toast systems; unused business-data QueryClient and template App.css. Low-priority cleanup only.
+- Only test is true-equals-true; no meaningful business/security coverage.
+- No payments/orders/wallets/subscriptions/logistics found. Keep them out.
 
 ## 7. Recommended architecture: ONE backend
 
@@ -103,45 +92,38 @@ Existing React app
 
 ### Technical details
 
-Keep private profiles owner-only. Use separate public seller records, products referencing sellers/owners, and a minimal protected account-role mapping where needed for listing authorization; never trust an editable profile for elevated privileges. No new admin system.
+Keep private profiles owner-only. Separate public seller business records and owner-linked products; minimal protected account-role mapping only where listing authorization needs it. Never trust editable profile roles for elevated access; no admin system.
 
-Store existing product fields with optional indicative price/category and image path. Read current phone/WhatsApp/city/state from the seller record, avoiding copied contacts. Public catalog reads can be anonymous; buyer details/emails remain private. Only owners may mutate listings or their image paths. Public images contain only deliberately published product media.
+Retain product fields with optional indicative price/category and image path. Read current phone/WhatsApp/city/state from seller records, not copied snapshots. Allow public catalog reads; keep buyer details/emails private. Owner-only listing/image mutations; public images only deliberately published product media.
 
-Use existing query library, indexed basic filters and bounded pagination. Business data lives in Cloud, not localStorage; auth-session persistence is separate. Keep WhatsApp inquiry composition without a messaging database, paid messaging API, realtime or AI.
+Use existing query library, indexed filters and bounded pagination. Persist business data in Cloud, not localStorage; auth session storage is separate. Keep WhatsApp inquiry composition without messaging database, paid API, realtime or AI.
 
-**Cost:** minimize image bytes, query volume and services. Cloud has a documented allowance and usage-based costs, not guaranteed permanent zero cost. Verify the workspace's actual allowance/usage and agree a spending boundary before rollout. Avoid paid APIs/SMS OTP; if the allowance is insufficient, pause for a cost decision rather than silently adding billing.
+**Cost:** compress images, bound queries and avoid services/SMS OTP. Cloud has a documented allowance and usage-based costs, not guaranteed zero cost. Verify actual workspace allowance/usage and agree a spending boundary; pause for a decision if insufficient, never silently add billing.
 
-**Migration gate:** inspect real Firebase users/data and supported credential-transfer options first. Never assume password compatibility or silently recreate accounts. If transfer is unsupported, obtain approval for account activation/recovery. Preserve Firebase and local data until an approved transition/rollback is verified. Browser-local imports need owner review because their identity is untrusted. Do not remove working Firebase login before its replacement is validated.
+**Migration gate:** inspect real Firebase users/data and supported credential transfer. Never assume password compatibility or silently recreate users. If unsupported, obtain approval for recovery/activation. Preserve Firebase/local data until approved transition and rollback are verified. Local imports need owner review because identity is untrusted. Replace working login only after its replacement is validated.
 
 ## 8. Prioritized implementation plan
 
 ### Phase 0 — Verify and safeguard
+Inspect Firebase rules/users and Cloud schema/RLS/grants/auth/storage; establish costs, backups, approved identity/data transition and rollback. No deletions or live changes before this gate.
 
-Inspect live Firebase rules/users and Cloud schema/RLS/grants/auth/storage. Establish costs, backups and an approved identity/data transition with rollback. Do not clear data, remove Firebase or change the live backend before this gate passes.
+### Phase 1 — Accounts and secure onboarding
+One Cloud session model, free buyer/seller registration, backend authorization and seller guards, logout/recovery. All listing links: auth → complete profile → Add Product. Preserve public discovery/contact; approved account transition only.
 
-### Phase 1 — Consistent accounts and secure onboarding
+Acceptance: anonymous/buyer accounts cannot mutate seller data; seller A cannot change seller B's data; confirmation/partial failures handled; onboarding completes before listing.
 
-One Cloud session model; free buyer/seller registration; seller guards and backend authorization; logout/recovery. Unify listing links: auth → complete seller profile → Add Product. Preserve anonymous discovery/contact. Transition existing users only through the approved approach.
+### Phase 2 — Shared catalog/images
+Connect existing forms/grid to owner-owned Cloud records/storage. Add edit, confirm-delete, finite price/image validation, upload/save errors, controlled existing-listing import and authoritative contacts.
 
-**Acceptance:** anonymous/buyer accounts cannot mutate seller data; seller A cannot change seller B's data; signup handles confirmation and partial failures; listing navigation completes onboarding.
+Acceptance: another browser sees listings; only owners edit/delete; data survives reload/device changes; failed saves never report success.
 
-### Phase 2 — Shared catalog and hosted images
+### Phase 3 — Regional discovery/contact
+Madhya Pradesh, Gujarat, Rajasthan cities/state filters; shareable search/filter state, reset/pagination. Separate WhatsApp with phone fallback/normalization; preserve inquiry composition, fix status/empty-price copy/footer links.
 
-Connect existing forms/grid to owner-owned Cloud records/storage. Add edit, confirm-delete, price/image validation, upload/save errors and controlled import of real existing listings. Resolve current seller contacts centrally.
-
-**Acceptance:** products visible in another browser; only owners edit/delete; reload/device changes preserve data; failed saves never report success.
-
-### Phase 3 — Western India discovery and contact
-
-Support Madhya Pradesh, Gujarat, Rajasthan cities/state filters; shareable search/filter state, reset and simple pagination. Correct separate WhatsApp destination/phone fallback and normalization. Preserve inquiry composition; correct empty-price/status copy and footer links.
-
-**Acceptance:** filters combine and survive reload/navigation; phone and WhatsApp reach intended destinations; inquiry correctly explains manual sending.
+Acceptance: filters combine/persist; phone/WhatsApp destinations are correct; manual WhatsApp sending is clear.
 
 ### Phase 4 — Launch quality gate
-
-Fix mobile overflow, accessible names/upload controls/error associations, dialog scrolling and loading/error/image states. Fix dropped font loading. Replace unsupported claims with factual regional launch copy, free registration, **0% launch commission** and off-platform deal terms.
-
-Add rule tests and desktop/mobile journeys; run security/dependency checks in an available environment. Test two sellers, a buyer and an anonymous visitor. Release only after approved transition, ownership tests, shared catalog and contact checks pass. Preserve existing working features and design.
+Fix mobile/accessibility/upload/error/dialog/loading/image/font issues. Replace unsupported claims with factual regional copy, free registration, **0% launch commission** and off-platform deal terms. Add rule tests, desktop/mobile journeys and security/dependency checks. Test two sellers, a buyer and anonymous visitor. Release only after approved transition, ownership, shared-catalog and contact checks pass. Preserve working features/design.
 
 ## Excluded
 
