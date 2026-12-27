@@ -1,7 +1,7 @@
 # Shadiwala MVP
 
 - [ ] Phase 0: approve spending boundary, verify Firebase user count/deployed rules, confirm backups and account/data transition. Waiting on owner-provided Firebase evidence and budget answer; no Firebase connection is available.
-- [ ] Phase 0: deep security scan result pending. Basic scan completed: leaked-password protection disabled; handle_new_user lacks pinned search_path.
+- [x] Phase 0: basic and deep security scans completed. Deep scan returned no additional code-level findings; two Cloud warnings remain: leaked-password protection disabled and handle_new_user lacks pinned search_path. Source-audit access/persistence gaps remain valid.
 - [ ] Phase 1: consistent accounts, protected seller onboarding, logout/recovery. Blocked by Phase 0 transition gate.
 - [ ] Phase 2: shared owner-owned catalog/images, edit/delete and reviewed imports. Blocked by Phase 0.
 - [ ] Phase 3: regional filters, correct WhatsApp/phone destinations, accurate inquiry behavior.
