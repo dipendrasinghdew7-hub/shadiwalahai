@@ -73,7 +73,7 @@ Use indexed regional/category filters and name-prefix search. Substring search c
 
 ### 0. Confirm account, budget and rules
 
-Verify Spark/no billing, current rules, region, email provider/authorized domains, Identity Platform and retained UID in Firebase Console. Confirm whether this account becomes first admin. Repair missing onboarding idempotently, not by recreating the account. Establish quota stop conditions and rollback. No migration/import/deletion or Cloud provisioning.
+Verify Spark/no billing, current rules, region, email provider/authorized domains, Identity Platform and retained UID in Firebase Console. Confirm whether this account becomes first admin. Repair missing onboarding idempotently, not by recreating the account. Establish quota stop conditions and rollback. No service changes.
 
 ### 1. Secure auth and seller-only access
 
@@ -97,4 +97,4 @@ Retain emulator tests for every role, ownership/status tampering, photo limits, 
 
 ## Approval boundary
 
-Only this plan and project memory were updated. App/services/accounts are unchanged. Approve Spark, limited photos and manual approval before implementation. Confirm admin UID/billing before bootstrap. Cloud pause needs separate approval; no deletion/billing upgrade.
+Only plan/memory updated. App/services/accounts are unchanged. Approve Spark, limited photos and manual approval before implementation. Confirm admin UID/billing before bootstrap. Cloud pause needs separate approval; no deletion/billing upgrade.
