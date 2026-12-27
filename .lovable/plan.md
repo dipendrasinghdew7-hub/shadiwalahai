@@ -10,9 +10,9 @@ Reviewed business source, routes, integrations/storage, migration, shared UI ref
 
 | Route | Purpose and implementation |
 |---|---|
-| `/` | Header, HeroSection, FeaturesSection, CategoriesSection, CTASection, Footer. Category cards link to filtered products. |
-| `/products` | Search, category/city filters, responsive ProductCard grid, WhatsApp/call and InquiryModal; reads browser-local products. |
-| `/auth` | Firebase email/password login/signup; signup writes a Firestore user document. Auth listener redirects signed-in users to dashboard. |
+| `/` | Header, HeroSection, FeaturesSection, CategoriesSection, CTASection, Footer; category links. |
+| `/products` | Local search/filters, ProductCard grid, WhatsApp/call, InquiryModal. |
+| `/auth` | Firebase login/signup, Firestore user write, dashboard redirect. |
 | `/wholesaler` | Profile, Add Product and My Products tabs; **no authentication guard**. |
 | `*` | 404 and home link. |
 
@@ -102,26 +102,15 @@ Before replacing Firebase, inspect actual users/data and supported credential tr
 
 ## 8. Prioritized implementation plan
 
-### Phase 0 — Verify and safeguard
-Inspect Firebase rules/users and Cloud schema/RLS/grants/auth/storage; establish costs, backups, approved identity/data transition and rollback. No deletions or live changes before this gate.
+**Phase 0 — Verify/safeguard:** inspect live Firebase/Cloud data, rules, auth/storage; confirm costs/backups and approve account/data transition with rollback. No deletion/cutover before this gate.
 
-### Phase 1 — Accounts and secure onboarding
-One Cloud session model, free buyer/seller registration, backend authorization and seller guards, logout/recovery. All listing links: auth → complete profile → Add Product. Preserve public discovery/contact; approved account transition only.
+**Phase 1 — Accounts:** one Cloud session, free buyer/seller signup, guarded dashboard, backend ownership, logout/recovery. Unify listing entry points: auth → profile → Add Product. Preserve public discovery/contact. Test anonymous/buyer rejection, seller isolation and completed onboarding.
 
-Acceptance: anonymous/buyer accounts cannot mutate seller data; seller A cannot change seller B's data; confirmation/partial failures handled; onboarding completes before listing.
+**Phase 2 — Shared catalog:** connect existing forms/grid to owner-owned records/storage; edit, confirm-delete, finite price/image validation, errors and reviewed imports. Test cross-browser visibility, owner-only mutations, persistence and failed saves.
 
-### Phase 2 — Shared catalog/images
-Connect existing forms/grid to owner-owned Cloud records/storage. Add edit, confirm-delete, finite price/image validation, upload/save errors, controlled existing-listing import and authoritative contacts.
+**Phase 3 — Regional discovery/contact:** MP/Gujarat/Rajasthan cities/state, URL filters/reset/pagination, separate WhatsApp/phone normalization and accurate inquiry/price copy/footer links. Test combined persistent filters and correct contact destinations.
 
-Acceptance: another browser sees listings; only owners edit/delete; data survives reload/device changes; failed saves never report success.
-
-### Phase 3 — Regional discovery/contact
-Madhya Pradesh, Gujarat, Rajasthan cities/state filters; shareable search/filter state, reset/pagination. Separate WhatsApp with phone fallback/normalization; preserve inquiry composition, fix status/empty-price copy/footer links.
-
-Acceptance: filters combine/persist; phone/WhatsApp destinations are correct; manual WhatsApp sending is clear.
-
-### Phase 4 — Launch quality gate
-Fix mobile/accessibility/upload/error/dialog/loading/image/font issues. Replace unsupported claims with factual regional copy, free registration, **0% launch commission** and off-platform deal terms. Add rule tests, desktop/mobile journeys and security/dependency checks. Test two sellers, a buyer and anonymous visitor. Release only after approved transition, ownership, shared-catalog and contact checks pass. Preserve working features/design.
+**Phase 4 — Launch gate:** mobile/accessibility/dialog/error/loading/image/font fixes; honest regional claims, free signup and **0% launch commission**, off-platform terms. Add rule tests, desktop/mobile journeys and security/dependency checks. Test two sellers, buyer and anonymous visitor. Release only after approved transition/access/catalog/contact checks. Preserve working design/features.
 
 ## Excluded
 
