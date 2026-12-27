@@ -6,7 +6,7 @@ Keep **the existing Firebase project on no-billing Spark**, with Firebase Authen
 
 **Important compromise:** normal Cloud Storage for Firebase is unavailable on Spark. For this small pilot, store one strongly compressed product photo in a separate, unindexed Firestore document. This is bounded database storage, not scalable image hosting. Do not enable Blaze, attach billing, rely on temporary trials or introduce another provider.
 
-This can support a small discovery/contact MVP at ₹0 additional recurring service spend within quotas. It cannot guarantee unlimited traffic, full-resolution galleries or uninterrupted service after quota exhaustion. Stop and request a new budget decision if these become necessary.
+This supports a bounded ₹0 pilot, not unlimited traffic or full-resolution galleries. Quota exhaustion may interrupt service; request a new budget decision rather than upgrade.
 
 ## Current evidence
 
@@ -29,13 +29,7 @@ No real marketplace records need preserving. Firebase Auth has one user, the own
 
 ## Firebase versus existing Lovable Cloud
 
-| Consideration | Firebase Spark | Existing Lovable Cloud |
-|---|---|---|
-| Existing account | Keep UID/password/email | Needs a separate account transition |
-| Budget | No billing; finite quotas | Usage-based credits; allowance does not cover continuous compute quote |
-| Auth/catalog/admin | Firestore rules and protected access records | Database policies support this, but ₹0 continuity is unverified |
-| Photos | Bounded Firestore workaround only | Proper file storage consumes credits |
-| Decision | Best fit for ₹0 small pilot | Do not use as active backend at this budget |
+Firebase retains the account without migration and provides no-billing auth/database quotas. Cloud offers proper image storage and database policies, but its ongoing ₹0 coverage is unverified. Choose Spark with limited photos, not Cloud or billed storage.
 
 Spark needs no payment information. Firestore includes **1 GiB storage, 50,000 reads/day, 20,000 writes/day, 20,000 deletes/day, 10 GiB outbound/month**, one free database/project. Rule reads/photos consume quota; exhaustion can interrupt service. [Pricing](https://firebase.google.com/pricing), [quotas](https://firebase.google.com/docs/firestore/quotas), [plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans).
 
@@ -43,7 +37,7 @@ All Firebase Cloud Storage buckets now require Blaze, including default buckets.
 
 Use email/password, not SMS. Spark includes 1,000 verification emails/day and 150 resets/day. Confirm Identity Platform, whose additional Spark active-user limits may apply. [Auth limits](https://firebase.google.com/docs/auth/limits).
 
-Static published pages can remain hosted without active Cloud. After tested cutover, separately request approval to pause unused Cloud, preserving its accounts/data and stopping most backend usage. Stored files still consume credits while paused; none were found now. Recheck resources/usage; do not promise every meter stops. No Cloud database/account deletion. [Lovable hosting](https://docs.lovable.dev/features/hosting), [pause/remove](https://docs.lovable.dev/features/database-pause-remove).
+Static hosting needs no active Cloud. After cutover, separately request Cloud pause approval, preserving data/accounts. It stops most usage; stored files still consume credits, though none exist now. Recheck resources/usage; no deletion. [Lovable hosting](https://docs.lovable.dev/features/hosting), [pause/remove](https://docs.lovable.dev/features/database-pause-remove).
 
 ## Technical design and security
 
@@ -73,7 +67,7 @@ Proposed pilot guardrails, not owner-established business limits: one photo/prod
 
 Separate photos from metadata and exempt image fields from indexes. Load visible photos, session-cache and paginate, e.g. 24 products/page. Base64 adds about one-third overhead; draft/public copies consume storage. This limits photo quality and scale. [Index exemptions](https://firebase.google.com/docs/firestore/best-practices).
 
-Use indexed category/state/city filters and limited normalized name-prefix search. Firestore does not provide native substring/full-text search. Preserve local substring matching within loaded results only and label its scope; no paid search or full-catalog reads per keystroke.
+Use indexed regional/category filters and name-prefix search. Substring search covers loaded results only, clearly labeled; no paid search or catalog-wide reads per keystroke.
 
 ## Phased implementation: approval first
 
