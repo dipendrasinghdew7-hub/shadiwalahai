@@ -2,7 +2,7 @@
 
 ## Scope and confidence
 
-Read-only review of business pages/components, routes, integration/storage helpers, migration, shared UI references, configuration, tests and logs. No application, integration or live-data changes. Latest build log: **build OK**, not proof of working journeys.
+Reviewed business source, routes, integrations/storage, migration, shared UI references, config, tests and logs. No app/service/data changes. Latest log: **build OK**, not journey verification.
 
 **Limitations:** Cloud queries failed because its pooler was unavailable. Basic security scan did not complete; deep scanning was unavailable outside the editor. Firebase records/rules, deployed Cloud policies/grants/auth/storage remain unverified. No accounts created or messages sent. Mobile findings are source-based, not browser-certified. This is not a clean security result.
 
@@ -16,7 +16,7 @@ Read-only review of business pages/components, routes, integration/storage helpe
 | `/wholesaler` | Profile, Add Product and My Products tabs; **no authentication guard**. |
 | `*` | 404 and home link. |
 
-Forms: ProductForm, WholesalerProfileForm. Shared controls: Radix/shadcn inputs, selects, tabs, dialogs, buttons and toasts; other library files are not business features. No buyer registration, product-detail or supplier-detail/directory journey.
+Forms: ProductForm/WholesalerProfileForm; Radix/shadcn fields, tabs, dialogs/toasts. Other UI library files are not business features. No buyer signup or product/supplier detail/directory journey.
 
 Buyer: homepage/category → local catalog/filters → external contact, without registration.
 Seller: header List Products → auth → Profile → save → My Products → Add Product. Homepage listing buttons/footer instead bypass auth. Signup does not open Add Product directly. No logout/recovery/account-aware navigation.
@@ -32,19 +32,19 @@ Seller: header List Products → auth → Profile → save → My Products → A
 
 Signup creates the Firebase account before display-name/Firestore updates; the listener may redirect before completion. Partial onboarding is a source-confirmed risk, not a reproduced failure.
 
-## 3. Products, profiles, search and contact
+## 3. Product/profile/contact implementation
 
-- **Creation:** name/image required, price optional, category currently required despite the original optional-category brief. Multiple products supported. Price validation rejects NaN but permits negatives and non-finite numeric strings.
-- **Images:** FileReader base64 data URLs go into localStorage, not hosted storage. Original file limit is 5 MB; no compression, actual type/decode validation or quota-error handling. One large image can exhaust local storage.
-- **Management:** add/delete wired; `updateProduct` has no editing UI/caller. View opens the general catalog, not the item. Delete has no confirmation.
-- **Profiles:** name, Indian phone, city, optional different WhatsApp. Saving regenerates the profile ID. Ownership is inferred from phone, not UID. Products copy contacts: profile updates leave stale cards; changing phone can hide old products from My Products.
-- **Search:** case-insensitive name/seller-name substring; exact category/city. Only category is URL-backed; removing its URL parameter through navigation does not reliably reset state. Search/city disappear on reload. No state filter or pagination. City options include Surat, Ahmedabad, Jaipur, but no Madhya Pradesh city.
-- **Contact:** encoded WhatsApp messages and `tel:` links are implemented. Both use product phone, ignoring the profile's separate WhatsApp number. Country code `91` is prepended without a common normalizer.
-- **Inquiry:** validates name, Indian phone and message, then opens WhatsApp. Nothing is stored/delivered by Shadiwala; the buyer must press Send there. “Inquiry Sent!” is premature; popup failure is unhandled. Submission clears the default message. External delivery/dialing was not tested.
+- Creation supports multiple products, required name/image/category and optional price. Category conflicts with the original optional-category brief. Negative/infinite numeric prices pass validation.
+- Images are base64 FileReader data in localStorage, not hosted files. 5 MB input limit, no compression/type/decode/quota handling; large uploads can exhaust storage.
+- Add/delete wired; updateProduct has no edit UI. View opens the general catalog; delete has no confirmation.
+- Profiles store name/phone/city/WhatsApp, regenerate ID on save and infer ownership by phone. Copied product contacts become stale; changing phone can hide old listings.
+- Search: case-insensitive name/seller; exact category/city. Only category is URL-backed; clearing its parameter does not reliably reset state. No state filter/pagination; no MP city options.
+- Call/WhatsApp links and encoded messages are implemented, but use product phone instead of separate WhatsApp; hardcoded 91 needs normalization.
+- Inquiry validates buyer name/phone/message, opens WhatsApp, saves/delivers nothing. Buyer must send there. “Inquiry Sent!” is premature; popup failure unhandled; default message cleared after submit. External delivery not tested.
 
 ## 4. Mobile, accessibility and states
 
-Present: responsive 1/2/3/4-column grid, homepage/footer layouts, mobile navigation, labeled text fields, image alt text, focus styles/dialog primitives, auth busy buttons, validation and empty states.
+Present: responsive 1–4-column grid, homepage/footer/mobile menu, labeled fields, alt text, focus/dialog primitives, auth busy buttons, validation/empty states.
 
 Source issues:
 - Dashboard tab labels disappear on mobile. Those tabs, menu toggle, remove-image and view/delete buttons lack accessible names; toggle lacks expanded state.
@@ -60,13 +60,13 @@ Logs confirm Google Fonts import is dropped because it follows Tailwind statemen
 
 **Critical:** unguarded dashboard/browser-controlled ownership; no shared account-owned catalog. Add session guards and backend ownership enforcement, not client checks alone.
 
-**High:** deployed Firebase/Cloud access rules unknown; single shared local profile, phone ownership and copied contacts; partial signup and missing logout/recovery. Inspect rules and test anonymous/owner/other-account access before release.
+**High:** unknown live access rules, shared local profile/phone ownership/stale contacts, partial signup, missing logout/recovery. Test anonymous/owner/other-account access.
 
-**Medium:** client-only validation/upload assumptions; unsupported verification claims. Enforce allowed fields, finite non-negative prices, image limits and owner-scoped writes; use factual copy.
+**Medium:** client-only validation/uploads and unsupported claims. Enforce fields, finite non-negative prices, image limits and owner writes; use factual copy.
 
 Migration file declares RLS and owner-only profiles SELECT/INSERT/UPDATE; deployed protection is unverified. SECURITY DEFINER signup function lacks pinned search_path in the file; inspect live definition/grants. Cloud profile defaults to buyer; Firebase always writes wholesaler.
 
-Do not expose private profiles to publish seller contacts. Public business contacts must be deliberately published separately from private buyer/account data. Neither Firebase exposure nor safe restriction was confirmed.
+Keep public seller contacts separate from private profiles. Firebase exposure or safe restriction could not be confirmed.
 
 ## 6. Incomplete/placeholder functionality
 
@@ -80,7 +80,7 @@ Do not expose private profiles to publish seller contacts. Public business conta
 
 ## 7. Recommended architecture: ONE backend
 
-**Use Lovable Cloud for auth, database and image storage**, retaining React 18/Vite, React Router, Tailwind and existing design. Already provisioned; no new service/custom server required. Recommendation only: nothing is migrated now.
+**Use Lovable Cloud auth/database/image storage**, retaining React 18/Vite, React Router, Tailwind and design. Already provisioned; no new service/server. Recommendation only, no migration now.
 
 ```text
 Existing React app
@@ -90,17 +90,15 @@ Existing React app
   Contact → WhatsApp / phone; all deals stay off-platform
 ```
 
-### Technical details
+### Technical details and transition
 
-Keep private profiles owner-only. Separate public seller business records and owner-linked products; minimal protected account-role mapping only where listing authorization needs it. Never trust editable profile roles for elevated access; no admin system.
+Keep private profiles owner-only; separate public seller records and owner-linked products. Use minimal protected role mapping for seller authorization, not editable profile privileges. Public catalog reads; owner-only listing/image mutations; buyer emails/details private. Publish only intentional product media/business contacts. Read current seller contacts rather than copied snapshots.
 
-Retain product fields with optional indicative price/category and image path. Read current phone/WhatsApp/city/state from seller records, not copied snapshots. Allow public catalog reads; keep buyer details/emails private. Owner-only listing/image mutations; public images only deliberately published product media.
+Use existing query library, indexed filters, pagination and compressed hosted images. No business localStorage, messaging database, realtime or AI.
 
-Use existing query library, indexed filters and bounded pagination. Persist business data in Cloud, not localStorage; auth session storage is separate. Keep WhatsApp inquiry composition without messaging database, paid API, realtime or AI.
+Cloud has usage-based costs/allowances, not guaranteed zero cost. Verify actual workspace allowance/usage and agree a spending boundary; no paid APIs/SMS OTP or silently added billing.
 
-**Cost:** compress images, bound queries and avoid services/SMS OTP. Cloud has a documented allowance and usage-based costs, not guaranteed zero cost. Verify actual workspace allowance/usage and agree a spending boundary; pause for a decision if insufficient, never silently add billing.
-
-**Migration gate:** inspect real Firebase users/data and supported credential transfer. Never assume password compatibility or silently recreate users. If unsupported, obtain approval for recovery/activation. Preserve Firebase/local data until approved transition and rollback are verified. Local imports need owner review because identity is untrusted. Replace working login only after its replacement is validated.
+Before replacing Firebase, inspect actual users/data and supported credential transfer. Never assume password compatibility/recreate users silently. Obtain approval for recovery/activation if needed. Preserve Firebase/local data and rollback until validated cutover; browser imports need owner review because their identity is untrusted.
 
 ## 8. Prioritized implementation plan
 
