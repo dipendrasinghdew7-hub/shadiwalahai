@@ -2,110 +2,107 @@
 
 ## Recommendation
 
-Keep **the existing Firebase project on the no-billing Spark plan**, using Firebase Authentication and Firestore as the only active backend. Keep the existing React app, design, routes and free Lovable published hosting. Retain the single Firebase account unchanged.
+Keep **the existing Firebase project on no-billing Spark**, with Firebase Authentication and Firestore as the only active backend. Retain the existing React app, design, routes, free Lovable published hosting and single Firebase account.
 
-There is an important compromise: **normal Cloud Storage for Firebase is not available on Spark anymore**. For this small pilot, store one strongly compressed product photo in a separate, unindexed Firestore document. This is a deliberately bounded workaround, not a scalable image-hosting architecture. Do not enable Blaze, attach billing, use trials as permanent funding, or introduce a second storage provider.
+**Important compromise:** normal Cloud Storage for Firebase is unavailable on Spark. For this small pilot, store one strongly compressed product photo in a separate, unindexed Firestore document. This is bounded database storage, not scalable image hosting. Do not enable Blaze, attach billing, rely on temporary trials or introduce another provider.
 
-This supports a small discovery/contact MVP at ₹0 additional recurring service spend while quotas last. It does not promise unlimited traffic, full-resolution galleries or uninterrupted service after quotas are exhausted. If those become necessary, stop and request a new budget decision rather than silently upgrading.
+This can support a small discovery/contact MVP at ₹0 additional recurring service spend within quotas. It cannot guarantee unlimited traffic, full-resolution galleries or uninterrupted service after quota exhaustion. Stop and request a new budget decision if these become necessary.
 
-## What was verified now
+## Current evidence
 
-### Repository
+### Confirmed from repository and backend reads
 
-- React 18, Vite, React Router and Tailwind 3; routes `/`, `/products`, `/auth`, `/wholesaler` and a catch-all. Preserve them; add only a minimal protected `/admin` page and a supplier detail page if needed for contacts.
-- `Auth.tsx` uses Firebase email/password sign-in and registration, then writes `users/{uid}` to Firestore. Its auth listener redirects before profile completion is assured. No global role/session guard, logout or recovery flow.
-- Dashboard, seller profile and products use localStorage. Ownership is inferred from phone, not account ID. `/wholesaler` is unguarded; the public grid is not a shared catalog.
-- Product photos are uncompressed base64 localStorage values, with a 5 MB input limit. Product editing and approval are not implemented.
-- The generated Lovable Cloud client/profile scaffold exists but business pages do not use it. No Firebase security-rule/configuration files were found in the repository.
-- WhatsApp and call actions exist. WhatsApp ignores the seller's separate WhatsApp number. Inquiry opens WhatsApp but prematurely claims it was sent.
-- Static large marketplace counts and “Verified Sellers” claims exist without approval/verification implementation. The font import is dropped in current dev-server logs. Mobile/accessibility findings remain source-based, not browser-certified in this inspection.
+- React 18/Vite/React Router/Tailwind 3; routes `/`, `/products`, `/auth`, `/wholesaler` and catch-all. Preserve them; add a minimal protected `/admin` page.
+- `Auth.tsx` uses Firebase email/password and writes `users/{uid}` to Firestore. Its listener can redirect before onboarding completes. No global role/session guard, logout or password recovery.
+- Seller profiles/products use localStorage; ownership is inferred from phone. `/wholesaler` is unguarded; the public grid is not a shared catalog.
+- Product images are uncompressed base64 localStorage values with a 5 MB input limit. No product edit or approval workflow. No Firebase rule/configuration files found in the repository.
+- Lovable Cloud client/profile scaffold exists but business pages do not use it. Cloud is reachable; live schema has only `profiles`, RLS and owner-scoped SELECT/INSERT/UPDATE policies, one auth account and no storage buckets.
+- WhatsApp/call actions exist, but WhatsApp ignores the separate WhatsApp number. Inquiry opens WhatsApp and prematurely claims delivery. Fake large counts and “Verified Sellers” claims exist. Logs show the font import is dropped. Mobile findings are source-based, not browser-certified now.
 
-### Live Lovable Cloud and cost evidence
+### Cost evidence
 
-- Cloud is currently reachable. Live public schema contains only `profiles`, with RLS and owner-scoped SELECT/INSERT/UPDATE policies; one Cloud auth account exists, and there are no storage buckets.
-- Workspace plan is Free: 20 Cloud credits/month, no monthly general-credit grant, and limited daily credits. This is not unlimited free backend operation.
-- Current smallest-tier continuous compute quote: **55.741824 credits per 30 days**, before storage/network and funding. This is a hypothetical 720-hour scenario, not measured usage or a rupee bill.
-- The November 28–December 27 recording window returned 5 requested credits, all Build/Plan; no Run usage was returned. That does not establish zero deployed activity, guaranteed coverage or actual cash paid.
+Workspace is Free: 20 Cloud credits/month, no monthly general-credit grant and limited daily credits. Current smallest-tier continuous compute quote is **55.741824 credits/30 days**, before other resources/funding. This is a hypothetical 720-hour scenario, not measured hours or a rupee bill.
+
+November 28–December 27 records returned 5 requested credits, all Build/Plan, and no Run usage. This does not establish zero deployed activity, guaranteed coverage or actual cash paid. Do not assume paid Cloud operation is free.
 
 ### Owner-confirmed, not independently queried
 
-No real marketplace records need preserving. Firebase Auth has exactly one user, the owner's second Gmail account. The reported Firestore open test rule expired on February 15, 2026. With no other matching allow rule, it denies Firestore requests now; it does not disable Firebase Authentication. The exact deployed rules, Firebase billing plan, database location and Identity Platform setting are not accessible from this session. Verify them before implementation, without changing services.
+No real marketplace records need preserving. Firebase Auth has one user, the owner's second Gmail account. The reported Firestore test rule expired February 15, 2026; with no other matching allow rule, it now denies Firestore requests, but does not disable Authentication. Exact deployed rules, Firebase billing plan, database location and Identity Platform setting are not accessible here; verify before implementation.
 
-## Why Firebase rather than existing Lovable Cloud
+## Firebase versus existing Lovable Cloud
 
 | Consideration | Firebase Spark | Existing Lovable Cloud |
 |---|---|---|
-| Existing account | Retains UID, password and email; no migration | Would need a separate account transition |
-| Recurring budget | No billing required; finite service quotas | Usage-based credits; current allowance does not cover the continuous compute scenario |
-| Secure catalog/admin | Firestore rules and protected role documents; no server functions required | Database policies and storage support this, but ₹0 continuity is not established |
-| Product images | No ordinary object storage on Spark; bounded Firestore photo workaround | Proper file storage available, consuming credits |
-| Decision | Best fit for the strict ₹0 small pilot | Do not use as the active backend under this budget |
+| Existing account | Keep UID/password/email | Needs a separate account transition |
+| Budget | No billing; finite quotas | Usage-based credits; allowance does not cover continuous compute quote |
+| Auth/catalog/admin | Firestore rules and protected access records | Database policies support this, but ₹0 continuity is unverified |
+| Photos | Bounded Firestore workaround only | Proper file storage consumes credits |
+| Decision | Best fit for ₹0 small pilot | Do not use as active backend at this budget |
 
-Firebase Spark needs no payment information. Firestore's free quota is **1 GiB stored data, 50,000 reads/day, 20,000 writes/day, 20,000 deletes/day and 10 GiB outbound/month**, with exactly one free database per project. Rule-dependent document reads and image downloads consume quota too. Exhaustion can interrupt service; no paid auto-expansion is acceptable. [Firebase pricing](https://firebase.google.com/pricing), [Firestore quotas](https://firebase.google.com/docs/firestore/quotas), [pricing plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans).
+Spark requires no payment information. Firestore's free quota is **1 GiB stored data, 50,000 reads/day, 20,000 writes/day, 20,000 deletes/day, 10 GiB outbound/month**, and one free database/project. Dependent rule reads and image transfers consume quota. Exhaustion can interrupt service; no paid auto-expansion is allowed. [Pricing](https://firebase.google.com/pricing), [quotas](https://firebase.google.com/docs/firestore/quotas), [plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans).
 
-Firebase now requires Blaze for all Cloud Storage buckets, including default buckets. No-cost usage on Blaze is not a hard ₹0 spending guarantee. Do not use it in this plan. [Storage billing requirements](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024).
+All Firebase Cloud Storage buckets now require Blaze, including default buckets. Its no-cost usage is not a hard ₹0 guarantee. Do not use it. [Storage requirements](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024).
 
-Use email/password only; no SMS or paid sign-in. Spark email quotas include 1,000 verification emails/day and 150 password reset emails/day. If Identity Platform is enabled, its additional Spark active-user limits apply; confirm that setting rather than claiming unlimited free auth. [Authentication limits](https://firebase.google.com/docs/auth/limits).
+Use email/password, not SMS or paid sign-in. Spark quotas include 1,000 verification emails/day and 150 reset emails/day. If Identity Platform is enabled, additional Spark active-user limits apply; confirm that setting instead of promising unlimited free auth. [Auth limits](https://firebase.google.com/docs/auth/limits).
 
-Published static pages can remain hosted without an active Lovable Cloud backend. After approved cutover, separately obtain approval to pause the unused Cloud database, which keeps accounts/data but stops most backend usage. Stored files can still consume credits while paused; none were found now. Recheck resources and usage after pausing; do not promise pausing removes every possible meter. Do not delete Cloud accounts or database. [Lovable hosting](https://docs.lovable.dev/features/hosting), [database pause/remove](https://docs.lovable.dev/features/database-pause-remove).
+Static published pages can remain hosted without active Cloud. After tested cutover, separately request approval to pause unused Cloud, preserving its accounts/data and stopping most backend usage. Stored files still consume credits while paused; none were found now. Recheck resources/usage; do not promise every meter stops. No Cloud database/account deletion. [Lovable hosting](https://docs.lovable.dev/features/hosting), [pause/remove](https://docs.lovable.dev/features/database-pause-remove).
 
-## Technical design and security rules
+## Technical design and security
 
 ```text
-Existing app → Firebase Auth → private accounts + protected access records
+Existing app → Firebase Auth → private accounts + protected permissions
 Seller → private profile/product/photo drafts → owner review
 Admin → approved public supplier/product/photo snapshots
-Visitor → approved public catalog → WhatsApp / telephone
+Visitor → public catalog → WhatsApp / telephone
 ```
 
-Use separate collections:
+Collections:
+- `users/{uid}`: private onboarding/account details; owner/admin reads. No authoritative role here.
+- `access/{uid}`: buyer/seller/admin permissions and seller approval/suspension; admin-only changes. Users read their own record. Missing record means no seller access.
+- `sellerApplications/{uid}`: signed-in users request access, never grant it.
+- Private profiles/product/photo drafts: immutable Firebase owner UID; owner/admin only. Only verified approved sellers manage products. Review decisions/version fields cannot be forged by sellers.
+- Public supplier/product/photo snapshots: reviewed, intentionally public business fields only. Admin creates/updates publication. Sellers can withdraw their own listings, with paired-photo deletion enforced. No public login emails, applications or rejection notes.
 
-- `users/{uid}`: private account/onboarding details, owner/admin reads; no authoritative role here.
-- `access/{uid}`: buyer/seller/admin permissions and seller approval/suspension; only admin may grant roles or change seller access. Users can read their own record. Missing record means no seller access.
-- `sellerApplications/{uid}`: a signed-in user can request seller access, never grant it. Owner approves after checking the business/contact details.
-- Private seller profiles, product drafts and photo drafts: immutable Firebase owner UID; owner/admin only. Only verified, approved sellers can manage products. Draft review states and reviewed version are protected against seller forgery.
-- Public supplier, product and photo snapshots: intentionally public business fields and reviewed versions only. Admin alone creates/updates publication. Sellers may withdraw their own published listings, with paired-photo deletion enforced. No public login emails, private applications or rejection notes.
+Bootstrap the first admin with one owner-controlled Firebase Console record for the retained account's exact UID, after confirmation. No hardcoded Gmail check, browser admin flags, public role writes or paid server service. Firestore rules enforce permissions using authenticated UID and protected access records.
 
-Bootstrap the first admin through one owner-controlled Firebase Console record for the existing account's exact UID, after confirmation. No hardcoded Gmail check, client-only admin flag, public role-write permission or paid Admin SDK service. Subsequent authorization is enforced by Firestore rules using `request.auth.uid` and protected access documents.
+Default-deny unmatched paths. Validate allowed fields/types/lengths, timestamps, immutable ownership, optional non-negative numeric price, supported region and bounded photo payload. Sellers cannot approve themselves/products or overwrite public snapshots. Batch approval pairs reviewed metadata/photo atomically; version checks prevent approving a concurrently changed draft. Suspension immediately blocks seller writes; admin withdrawal removes public supplier and product/photo snapshots consistently. Never reinstate expiring open test rules.
 
-Rules default-deny all unmatched paths. Validate allowed fields, types, lengths, timestamp changes, immutable ownership, non-negative numeric optional price, supported regions and bounded photo payload. Sellers cannot approve themselves/products or overwrite public snapshots. Batch publication must atomically pair reviewed metadata and photo; version checks prevent approving a draft changed during review. Suspensions immediately block seller writes; admin withdrawal removes public supplier and product/photo snapshots consistently. Never use an expiring open test rule again.
+Rules are not filters: private queries constrain owner, public queries target public snapshots, all lists have limits. Test direct reads and list queries. [Rules](https://firebase.google.com/docs/firestore/security/rules-conditions), [query security](https://firebase.google.com/docs/firestore/security/rules-query).
 
-Rules are not filters: private queries must constrain owner; public queries target public snapshots only and have limits. Test direct document access as well as list queries. [Firestore rules](https://firebase.google.com/docs/firestore/security/rules-conditions), [query security](https://firebase.google.com/docs/firestore/security/rules-query).
+### Photo/search limits
 
-### Photo and search limits
+Proposed pilot guardrails, not owner-established business limits: one photo/product, longest edge at most 800 px, decoded output at most 100 KiB. Rules cap encoded field length below Firestore's 1 MiB document maximum. App decodes/re-encodes JPEG/WebP, rejecting SVG, invalid images and oversized output. Rules cannot inspect actual image contents; admin reviews decoded images.
 
-Proposed pilot guardrails, not owner-established business limits: one photo per product, resize to at most 800 px on the longest edge and compress to at most 100 KiB decoded; enforce a maximum encoded field length in rules, below Firestore's 1 MiB document cap. Decode/re-encode to JPEG/WebP in the app; reject SVG, invalid files and oversized output. Rules can bound payload/type markers but cannot verify actual image contents; admin reviews decoded images before publication.
+Separate draft/public photo documents from metadata; exempt large photo fields from indexing. Load visible photos only, cache within session and paginate metadata, for example 24 products/page. Base64 adds roughly one-third overhead; duplicate draft/public copies also consume storage. At about 133 KiB per photo, 10 GiB is roughly 78,000 photo transfers before other traffic—not visitors or guaranteed capacity. This workaround limits photo quality and scale. [Index exemptions](https://firebase.google.com/docs/firestore/best-practices).
 
-Keep draft/public photos separate from searchable metadata and exempt large photo fields from indexing. Load only visible cards' photos, cache within session and paginate metadata (for example, 24 products per page). Two copies during review and base64 overhead count against storage/egress. As an illustration, 10 GiB at roughly 133 KiB per encoded image is around 78,000 photo transfers before other traffic—not that many visitors, and not a guaranteed capacity. Large image fields need index exemptions. [Firestore best practices](https://firebase.google.com/docs/firestore/best-practices).
+Use indexed category/state/city filters and limited normalized name-prefix search. Firestore does not provide native substring/full-text search. Preserve local substring matching within loaded results only and label its scope; no paid search or full-catalog reads per keystroke.
 
-Use indexed category/state/city filters and limited normalized name-prefix search. Firestore is not a substring/full-text search engine. Preserve simple local substring matching only within already loaded results and label its scope; no paid search service or full-catalog download per keystroke.
+## Phased implementation: approval first
 
-## Phased implementation, after approval only
+### 0. Confirm account, budget and rules
 
-### 0. Confirm budget/account and permission baseline
+Verify Spark/no billing, current rules, region, email provider/authorized domains, Identity Platform and retained UID in Firebase Console. Confirm whether this account becomes first admin. Repair missing onboarding idempotently, not by recreating the account. Establish quota stop conditions and rollback. No migration/import/deletion or Cloud provisioning.
 
-Check Spark/no billing, current rules, region, auth provider/authorized domains and existing account UID in Firebase Console. Retain the account; repair missing onboarding records idempotently instead of recreating it. Confirm whether that account should be the first admin. No account migration, data import, deletion or Cloud provisioning. Establish quota stop conditions and preserve the existing app until tested.
+### 1. Secure auth and seller-only access
 
-### 1. Secure accounts and seller-only dashboard
+Global session/access loading; email verification; login/logout/password reset; resumable onboarding. Free buyer registration, but public browsing/contact needs no account. Seller registration creates an application. Pending sellers complete applications/view status, not manage products. Approved sellers reach `/wholesaler`; buyers/anonymous users cannot. Listing entry points follow auth → verified application/approval → profile → Add Product. Handle partially completed signup without falsely claiming its existing account was never created.
 
-Build global session/access loading, email verification, login/logout/reset password and resumable onboarding. Free buyer registration is available, but browsing/contact requires no account. Seller registration creates an application; pending sellers can complete it and see status, not manage products. Approved sellers reach `/wholesaler`; buyers and anonymous users cannot. Listing entry points go through auth → verified application/approval → profile → Add Product. Never claim registration failed merely because its account already exists after a profile-write failure.
+Deploy emulator-tested private-account/access/application rules before enabling writes. Retain owner's UID/password.
 
-Deploy emulator-tested private-account/access/application rules before enabling these writes. Preserve the owner's existing UID and password.
+### 2. Shared seller drafts and bounded photos
 
-### 2. Shared seller drafts and bounded images
+Replace business localStorage with owner-owned Firestore profiles/products/photos. Preserve forms/grid; add edit, confirmed withdrawal/delete, retries and truthful saved/pending/error states. Normalize separate phone/WhatsApp, record consent to public business contacts, add MP/Gujarat/Rajasthan city/state choices. No automatic publication or Cloud Storage setup.
 
-Replace business localStorage with owner-owned Firestore profiles, products and photo documents. Keep the forms/grid, add edit and confirmed withdrawal/delete, retries and honest saved/pending/error states. Normalize separate phone/WhatsApp numbers; record intentional public-contact consent. Add MP/Gujarat/Rajasthan city/state choices. No automatic publication and no Cloud Storage setup.
+### 3. Owner approval and public catalog
 
-### 3. Minimal owner approval and public catalog
-
-Add protected `/admin` with seller/product review queues, approve/reject reason and suspend/withdraw controls. Publish reviewed business/contact fields and product/photos atomically. Seller edits are new pending versions; the last approved snapshot stays visible until replaced or withdrawn, with that behavior clearly shown. Contact-profile edits also require review, preventing unreviewed number changes from going public. Fix missing-price copy, correct contact destinations and “Continue in WhatsApp” wording. No stored inquiry messaging system.
+Protected `/admin`: seller/product queues, approve/reject reasons and suspend/withdraw controls. Atomically publish reviewed contact fields/product/photos. Edits create pending versions; last approved snapshot remains until replaced/withdrawn, clearly shown to sellers. Contact changes also require review. Correct missing-price display, contact destinations and “Continue in WhatsApp” wording. No stored messaging system.
 
 ### 4. Launch and cost gate
 
-Add URL-backed regional/category/search/page filters, bounded requests and quota-error messaging. Fix mobile labels/filter overflow/dialog scrolling, upload keyboard access, image fallbacks and font loading. Remove fake statistics and verification claims; “Approved for listing” is not a guarantee of quality. Preserve free registration, 0% launch commission and off-platform deals.
+URL-backed filters/search/page, bounded requests and quota-error messaging. Fix mobile labels/filter overflow/dialog scrolling, keyboard uploads, image fallbacks/font loading. Remove fake counts/verification claims; listing approval does not guarantee product quality. Preserve free registration, 0% launch commission and off-platform deals.
 
-Run retained emulator tests for anonymous/buyer/pending/seller/admin permissions, cross-seller denial, owner/status tampering, image limits, approved-only publication, withdrawal and suspension. Exercise retained-account login, profile-write recovery, two-seller isolation, desktop/mobile discovery and contact links. Use emulators for new test accounts wherever possible. Review Firebase quotas before launch. Separately request approval to pause unused Cloud only after dependencies and rollback are verified.
+Retain emulator tests for anonymous/buyer/pending/seller/admin access, cross-seller denial, owner/status tampering, image limits, approved-only publication, withdrawal and suspension. Exercise retained-account login, profile-write recovery, two-seller isolation, desktop/mobile discovery and contact links. Use emulators for new test accounts wherever possible. Review quotas before launch. Separately request Cloud pause approval after dependency/rollback checks.
 
 ## Approval boundary
 
-Only the plan and project memory were updated during planning; application code, rules, accounts and services remain unchanged. Implementation requires owner approval of this Firebase Spark architecture, the bounded-photo compromise and manual seller/product approval. Exact admin UID and billing settings must be confirmed before role bootstrap. Cloud pause is a separate approval; no deletion or billing upgrade is authorized.
+Only this plan and project memory were updated. No app code, rules, accounts or services changed. Implementation requires approval of Firebase Spark, bounded-photo storage and manual seller/product approval. Exact admin UID/billing settings must be confirmed before bootstrap. Cloud pause needs separate approval; no deletion or billing upgrade is authorized.
