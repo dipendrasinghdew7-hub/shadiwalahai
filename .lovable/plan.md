@@ -2,7 +2,7 @@
 
 ## Scope and confidence
 
-Reviewed business source, routes, integrations/storage, migration, shared UI references, config, tests and logs. No app/service/data changes. Latest log: **build OK**, not journey verification.
+Reviewed business source, routes, integrations/storage, migration, shared UI references, config, tests and logs. No app/service/data changes. Latest log: **build OK**, not journey proof.
 
 **Limitations:** Cloud queries failed because its pooler was unavailable. Basic security scan did not complete; deep scanning was unavailable outside the editor. Firebase records/rules, deployed Cloud policies/grants/auth/storage remain unverified. No accounts created or messages sent. Mobile findings are source-based, not browser-certified. Not a clean security result.
 
@@ -71,7 +71,7 @@ Keep public seller contacts separate from private profiles. Firebase exposure or
 ## 6. Incomplete/placeholder functionality
 
 - Hardcoded **500+ wholesalers, 10K+ products, 50+ cities** are not data-derived. “India's #1,” “fastest growing,” “thousands” and all-sellers-verified claims lack evidence/implementation.
-- No reviews/testimonials or fake-review section found.
+- No reviews/fake reviews found.
 - Hero uses text placeholder tiles; categories use emoji. Social image/Twitter identity and README retain template content.
 - No demo seeding remains; old browser records may remain. Do not assume all records are demos or delete them.
 - Two toast systems, unused QueryClient/App.css: low-priority cleanup.
