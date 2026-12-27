@@ -15,9 +15,9 @@ This supports a bounded ₹0 pilot, not unlimited traffic or full-resolution gal
 - React 18/Vite/React Router/Tailwind 3; routes `/`, `/products`, `/auth`, `/wholesaler` and catch-all. Preserve them; add a minimal protected `/admin` page.
 - `Auth.tsx` uses Firebase email/password and writes `users/{uid}` to Firestore. Its listener can redirect before onboarding completes. No global role/session guard, logout or password recovery.
 - Seller profiles/products use localStorage; ownership is inferred from phone. `/wholesaler` is unguarded; the public grid is not a shared catalog.
-- Product images are uncompressed base64 localStorage values with a 5 MB input limit. No product edit or approval workflow. No Firebase rule/configuration files found in the repository.
+- Product images are uncompressed base64 localStorage values with a 5 MB input limit. No edit/approval or repository Firebase rules.
 - Lovable Cloud client/profile scaffold exists but business pages do not use it. Cloud is reachable; live schema has only `profiles`, RLS and owner-scoped SELECT/INSERT/UPDATE policies, one auth account and no storage buckets.
-- WhatsApp/call actions exist, but WhatsApp ignores the separate WhatsApp number. Inquiry opens WhatsApp and prematurely claims delivery. Fake large counts and “Verified Sellers” claims exist. Logs show the font import is dropped. Mobile findings are source-based, not browser-certified now.
+- WhatsApp/call actions exist, but WhatsApp ignores the separate WhatsApp number. Inquiry opens WhatsApp and prematurely claims delivery. Fake large counts and “Verified Sellers” claims exist. Logs show the font import is dropped. Mobile findings are source-based.
 
 ### Cost evidence
 
@@ -79,7 +79,7 @@ Verify Spark/no billing, current rules, region, email provider/authorized domain
 
 Add session/access loading, email verification, login/logout/reset and resumable onboarding. Buyer registration stays free; browsing/contact needs no account. Pending sellers complete applications only; approved sellers manage products. Deny buyers/anonymous dashboard access. Listing flow: auth → verified application/approval → profile → Add Product. Recover partial signup without recreating accounts.
 
-Deploy emulator-tested private-account/access/application rules before enabling writes. Retain owner's UID/password.
+Test rules in emulators before enabling writes; retain UID/password.
 
 ### 2. Shared seller drafts and bounded photos
 
@@ -97,4 +97,4 @@ Retain emulator tests for every role, ownership/status tampering, photo limits, 
 
 ## Approval boundary
 
-Only this plan and project memory were updated. No app code, rules, accounts or services changed. Implementation requires approval of Firebase Spark, bounded-photo storage and manual seller/product approval. Exact admin UID/billing settings must be confirmed before bootstrap. Cloud pause needs separate approval; no deletion or billing upgrade is authorized.
+Only this plan and project memory were updated. App/services/accounts are unchanged. Approve Spark, limited photos and manual approval before implementation. Confirm admin UID/billing before bootstrap. Cloud pause needs separate approval; no deletion/billing upgrade.
