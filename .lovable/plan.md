@@ -4,7 +4,7 @@
 
 Reviewed business source, routes, integrations/storage, migration, shared UI references, config, tests and logs. No app/service/data changes. Latest log: **build OK**, not journey verification.
 
-**Limitations:** Cloud queries failed because its pooler was unavailable. Basic security scan did not complete; deep scanning was unavailable outside the editor. Firebase records/rules, deployed Cloud policies/grants/auth/storage remain unverified. No accounts created or messages sent. Mobile findings are source-based, not browser-certified. This is not a clean security result.
+**Limitations:** Cloud queries failed because its pooler was unavailable. Basic security scan did not complete; deep scanning was unavailable outside the editor. Firebase records/rules, deployed Cloud policies/grants/auth/storage remain unverified. No accounts created or messages sent. Mobile findings are source-based, not browser-certified. Not a clean security result.
 
 ## 1. Existing app and journeys
 
@@ -16,7 +16,7 @@ Reviewed business source, routes, integrations/storage, migration, shared UI ref
 | `/wholesaler` | Profile, Add Product and My Products tabs; **no authentication guard**. |
 | `*` | 404 and home link. |
 
-Forms: ProductForm/WholesalerProfileForm; Radix/shadcn fields, tabs, dialogs/toasts. Other UI library files are not business features. No buyer signup or product/supplier detail/directory journey.
+Forms: ProductForm/WholesalerProfileForm; Radix/shadcn fields, tabs, dialogs/toasts. No buyer signup or product/supplier detail pages.
 
 Buyer: homepage/category → local catalog/filters → external contact, without registration.
 Seller: header List Products → auth → Profile → save → My Products → Add Product. Homepage listing buttons/footer instead bypass auth. Signup does not open Add Product directly. No logout/recovery/account-aware navigation.
@@ -52,7 +52,7 @@ Source issues:
 - Fixed filter widths/gap total 312 px, plus 64 px container space: small-phone overflow likely. Inquiry dialog lacks height/scroll handling; keyboard clipping needs testing.
 - No JSON/quota recovery, application error boundary, image fallback or distinct product loading state. Auth displays raw errors and lacks initial session loading.
 - Footer categories look clickable but do nothing; contact phone/email are plain text.
-- Pages, including Firebase auth, load eagerly. Lazy auth loading is a possible performance improvement.
+- Firebase auth loads eagerly with other pages; consider lazy loading.
 
 Logs confirm Google Fonts import is dropped because it follows Tailwind statements. CDN preconnect does not fix it.
 
@@ -74,7 +74,7 @@ Keep public seller contacts separate from private profiles. Firebase exposure or
 - No reviews/testimonials or fake-review section found.
 - Hero uses text placeholder tiles; categories use emoji. Social image/Twitter identity and README retain template content.
 - No demo seeding remains; old browser records may remain. Do not assume all records are demos or delete them.
-- Two toast systems; unused business-data QueryClient and template App.css. Low-priority cleanup only.
+- Two toast systems, unused QueryClient/App.css: low-priority cleanup.
 - Only test is true-equals-true; no meaningful business/security coverage.
 - No payments/orders/wallets/subscriptions/logistics found. Keep them out.
 
