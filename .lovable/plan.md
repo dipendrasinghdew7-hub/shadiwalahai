@@ -92,6 +92,6 @@ Update regional filters, HeroSection/FeaturesSection/Footer and `src/index.css` 
 
 Emulator tests: all roles, cross-seller denial, tampering, recovery/session errors and bounded queries. Later: photo privacy/limits, concurrent approval, withdrawal/suspension, cross-device catalog/contact links. Add tests beside trivial `src/test/example.test.ts`; run project tests with emulator accounts.
 
-Risks: public scraping/quota exhaustion, limited photo quality/capacity, partial signup, incorrect admin UID, stale approved versions and existing Cloud costs. No unlimited ₹0 or uptime guarantee.
+Risks: scraping/quotas, photo limits, partial signup, admin mistakes, stale approvals and active Cloud costs. No unlimited ₹0/uptime guarantee.
 
 Rollback: record revision/rules/config; test small stages. Preserve Firebase UID/password, Cloud records/browser keys. Withdraw unsafe releases and gate listings with restrictive rules; never restore open/expired rules or treat localStorage as shared catalog. No deletion/paid backup/billing. Approval required per stage.
