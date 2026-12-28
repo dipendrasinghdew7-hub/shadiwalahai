@@ -2,7 +2,7 @@
 
 ## Decision and boundary
 
-**Firebase Auth + Firestore is technically compatible with this React/Vite app. Spark is the preferred conditional single backend, not yet a verified production setup.** Owner-console checks must confirm no billing, deployed rules, auth settings and quotas before committing. Retain the existing Firebase account and app; no migration/rebuild.
+**Auth + Firestore is compatible; Spark is the conditional single-backend choice, not verified production.** Confirm billing/rules/auth/quotas in owner console first. Retain account/app; no migration.
 
 No app/configuration/rules/data/service changes. **Stage 1 approval covers foundation only**, not photos/catalog/admin rollout, Cloud pause or billing.
 
@@ -37,7 +37,7 @@ Workspace is Free with 20 Cloud credits/month. Current smallest-tier continuous 
 
 ## 3. Spark feasibility and unsupported features
 
-Auth, owner-owned Firestore records and admin moderation can use client SDKs protected by rules, without paid server functions. The current app is not launch-safe: authorization, shared persistence and verified rules still need work.
+Rules protect client-SDK auth/data/admin operations without paid servers. Current authorization/persistence is not launch-safe.
 
 Spark needs no payment information. Firestore includes **1 GiB stored data, 50,000 reads/day, 20,000 writes/day, 20,000 deletes/day, 10 GiB outbound/month**, one free database/project. Rule lookups and photos consume quota; exhaustion can interrupt service. Use email/password, not SMS; confirm Identity Platform limits. Never auto-upgrade. [Plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans), [quotas](https://firebase.google.com/docs/firestore/quotas), [Auth limits](https://firebase.google.com/docs/auth/limits).
 
@@ -60,7 +60,7 @@ Draft photos remain private; only approved copies public. No open upload/data ac
 | `productDrafts/{id}`, `photoDrafts/{id}` | Approved seller-owned metadata/photo drafts; immutable UID, owner/admin only. |
 | `publicSellers/{uid}`, `publicProducts/{id}`, `publicPhotos/{id}` | Approved public snapshots; admin publishes/updates; owner withdrawal under paired-record constraints. |
 
-Buyers browse/contact without accounts; free registration grants no seller rights. Pending sellers manage applications only. Bootstrap first admin via an owner-controlled console access record for the confirmed retained UID—not hardcoded Gmail, editable profile or browser flags.
+Buyers browse/contact publicly; signup grants no seller rights. Pending sellers manage applications only. Owner bootstraps admin by confirmed UID in console, never Gmail/profile/browser flags.
 
 Default-deny; validate fields/types/sizes/timestamps, immutable UID, optional non-negative prices and review state. Admin atomically publishes; edits await approval while old approved version remains. Suspension blocks writes and admin withdraws listings. Constrain queries: rules are not filters. **No rules written now.** [Conditions](https://firebase.google.com/docs/firestore/security/rules-conditions), [query security](https://firebase.google.com/docs/firestore/security/rules-query).
 
@@ -74,7 +74,7 @@ Default-deny; validate fields/types/sizes/timestamps, immutable UID, optional no
 4. Update `src/App.tsx`, `src/pages/Auth.tsx`, `src/components/Header.tsx` and access boundary in `src/pages/Wholesaler.tsx`: verification/login/logout/reset, profile-write recovery and seller-only entry. Gate legacy product writes until Stage 2; do not pretend persistence is fixed.
 5. Add `firebase.json`, `.firebaserc`, foundation-only `firestore.rules` and emulator tests after approval; `package.json` adds local tooling if needed. Product/public paths stay denied. Confirm owner-admin UID; separately approve live rule deployment after tests.
 
-No product migration/persistence/photos, public catalog, admin UI, Cloud pause/removal or integration cleanup in Stage 1. Initial seller approval can be owner-console-controlled.
+Stage 1 excludes products/photos/catalog/admin UI/Cloud changes. Initial approval is console-controlled.
 
 ### Stage 2 — Seller persistence and bounded images
 
@@ -90,7 +90,7 @@ Update regional filters, HeroSection/FeaturesSection/Footer and `src/index.css` 
 
 ## 6. Tests, risks and rollback
 
-Retain emulator tests for anonymous/buyer/pending/seller/admin access, cross-seller denial, owner/role/status tampering, missing-profile recovery, session errors and bounded queries. Later test photo privacy/limits, concurrent approval, withdrawal/suspension, cross-device catalog and phone/WhatsApp. `src/test/example.test.ts` is trivial; add meaningful tests beside it and run the project test command. Prefer emulator accounts, not new real users.
+Emulator tests: all roles, cross-seller denial, tampering, recovery/session errors and bounded queries. Later: photo privacy/limits, concurrent approval, withdrawal/suspension, cross-device catalog/contact links. Add tests beside trivial `src/test/example.test.ts`; run project tests with emulator accounts.
 
 Risks: public scraping/quota exhaustion, limited photo quality/capacity, partial signup, incorrect admin UID, stale approved versions and existing Cloud costs. No unlimited ₹0 or uptime guarantee.
 
