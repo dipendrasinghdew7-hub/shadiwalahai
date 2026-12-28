@@ -4,20 +4,20 @@
 
 **Firebase Auth + Firestore is technically compatible with this React/Vite app. Spark is the preferred conditional single backend, not yet a verified production setup.** Owner-console checks must confirm no billing, deployed rules, auth settings and quotas before committing. Retain the existing Firebase account and app; no migration/rebuild.
 
-Only the plan changed during this review. No code/configuration/rules/data/service changes, billing, upgrades, provisioning or deletion. **Stage 1 approval covers the auth/security foundation only**, not catalog/photos/admin rollout or Cloud pause.
+No app/configuration/rules/data/service changes. **Stage 1 approval covers foundation only**, not photos/catalog/admin rollout, Cloud pause or billing.
 
 ## 1. Verified facts today
 
 ### Firebase actually used
 
 - `src/lib/firebase.ts`: one initialized app, Auth and Firestore clients. `package.json` already has Firebase 12.8; no new server required.
-- `src/pages/Auth.tsx`: email/password signup/login, display-name update, Firestore write to `users/{uid}` with email/name/userType/timestamps. Its `onAuthStateChanged` redirects any account to `/wholesaler`, without role/profile completion checks. Signup may create an account while profile writing fails. No global auth, logout or recovery.
+- `src/pages/Auth.tsx`: email/password, display name and `users/{uid}` writes. Its auth listener redirects before role/profile checks; account creation can succeed while Firestore fails. No global auth/logout/recovery.
 - `storageBucket`/`measurementId` are configuration only. No Storage, Analytics, Realtime Database, Functions or emulator initialization found. Bucket configuration does not prove usable storage.
 - No repository `firebase.json`, `.firebaserc`, Firestore rules/indexes or Storage rules.
 
 ### Lovable Cloud present, not business-used
 
-- Generated `src/integrations/supabase/client.ts` persists/refreshes sessions through generated `previewAuthStorage.ts`; `types.ts` exposes profiles. No business module imports this client or has a Cloud auth listener.
+- Generated `src/integrations/supabase/client.ts`: persistent/refreshing sessions, `previewAuthStorage.ts` broker, `types.ts` profiles. No business import/auth listener.
 - Generated `.env` and `supabase/config.toml` configure Cloud; leave them untouched.
 - Sole migration `supabase/migrations/20260115060735_6d2a8285-a447-4927-b1d4-e808e3703848.sql`: profiles, RLS, timestamp and Auth signup triggers.
 - Today's live read: reachable Cloud, only public `profiles`, one profile, one separate auth account, no storage buckets. Owner-scoped SELECT/INSERT/UPDATE policies; no DELETE policy.
@@ -31,7 +31,7 @@ Only the plan changed during this review. No code/configuration/rules/data/servi
 
 **Owner-reported:** no real marketplace data; one Firebase account, owner's second Gmail; test Firestore rule expired February 15, 2026. With no other matching allow rule, Firestore is denied while Auth can still work. Keeping Firebase retains UID/password/email without transfer.
 
-**Unverified here:** Firebase billing/Spark, full deployed rules/documents, provider/authorized domains, region, Identity Platform and quota usage. No Firebase connection is available. Verify via owner-console evidence, not passwords/private keys. No sign-in/write/mobile journey was exercised now.
+**Unverified:** Firebase billing, deployed rules/documents, provider/domains, region, Identity Platform and quotas; no Firebase connection available. Need owner-console evidence, not secrets. No live login/write/mobile checks now.
 
 Workspace is Free with 20 Cloud credits/month. Current smallest-tier continuous compute quote is **55.741824 credits/30 days**, before other usage/coverage—not measured hours or cash paid. Today's partial usage returned planning records, no Run records; this does not prove zero running cost. Active unused Cloud is not assumed free.
 
@@ -45,9 +45,9 @@ No-billing Spark cannot provide ordinary Firebase Cloud Storage, Cloud Functions
 
 ### Temporary photo approach: later approval only
 
-For a small pilot, propose one compressed JPEG/WebP per product in a separate unindexed Firestore document: e.g. 800 px edge/100 KiB decoded, well below the 1 MiB document cap. These are proposed limits, not established business rules. Re-encode valid images, reject SVG/invalid/oversized files; rules bound encoded size/type markers, admin reviews actual content.
+Propose one compressed JPEG/WebP in an unindexed Firestore document, e.g. 800 px/100 KiB decoded below the 1 MiB document cap. Limits need approval. Re-encode images; reject SVG/invalid/oversized output. Rules bound payload, admin reviews content.
 
-Draft photos are owner/admin-only. Only approved copies are intentionally public; no open bucket, public upload permission or private account exposure. Load photos separately/lazily with pagination. Base64 adds roughly one-third overhead; duplicate draft/public copies consume quota. This is inefficient, bounded temporary storage, not scalable image hosting. If unacceptable, hold photos/products rather than enable billing. [Index exemptions](https://firebase.google.com/docs/firestore/best-practices).
+Draft photos remain private; only approved copies public. No open upload/data access. Lazy-load/paginate; base64 adds one-third overhead and draft/public duplication consumes quota. This temporary workaround is not scalable image hosting. If rejected, hold photos rather than enable billing. [Index exemptions](https://firebase.google.com/docs/firestore/best-practices).
 
 ## 4. Technical collections/access design
 
@@ -62,17 +62,17 @@ Draft photos are owner/admin-only. Only approved copies are intentionally public
 
 Buyers browse/contact without accounts; free registration grants no seller rights. Pending sellers manage applications only. Bootstrap first admin via an owner-controlled console access record for the confirmed retained UID—not hardcoded Gmail, editable profile or browser flags.
 
-Default-deny unmatched paths; validate fields/types/lengths/timestamps, immutable ownership, optional non-negative prices and protected review state. Admin atomically publishes reviewed versions; edits remain pending while last approved version stays visible. Suspension blocks seller writes; admin removes public listings consistently. Queries constrain private ownership/public scope: rules are not filters. **No rules written/deployed now.** [Conditions](https://firebase.google.com/docs/firestore/security/rules-conditions), [query security](https://firebase.google.com/docs/firestore/security/rules-query).
+Default-deny; validate fields/types/sizes/timestamps, immutable UID, optional non-negative prices and review state. Admin atomically publishes; edits await approval while old approved version remains. Suspension blocks writes and admin withdraws listings. Constrain queries: rules are not filters. **No rules written now.** [Conditions](https://firebase.google.com/docs/firestore/security/rules-conditions), [query security](https://firebase.google.com/docs/firestore/security/rules-query).
 
 ## 5. Stages and exact modules in safe order
 
 ### Stage 1 — Firebase auth/security foundation only
 
-1. Owner verifies Spark/no billing, current rules, provider/domains, region/quotas and existing UID; confirm first admin. Record code/config/rules for rollback. Stop if prerequisites unavailable; no account recreation.
+1. Verify Spark/no billing, rules, provider/domains, region/quotas and retained UID/admin. Record rollback evidence; stop if unavailable.
 2. Update `src/lib/firebase.ts`: validated singleton and explicit local-emulator support. `src/vite-env.d.ts` only if optional settings need typing; leave generated `.env` untouched.
 3. Add `src/lib/firebaseAuth.ts`, `src/lib/accountRepository.ts`, `src/contexts/AuthContext.tsx`, `src/components/RequireSeller.tsx`: auth/recovery, idempotent onboarding, authoritative access reads and loading/deny states.
 4. Update `src/App.tsx`, `src/pages/Auth.tsx`, `src/components/Header.tsx` and access boundary in `src/pages/Wholesaler.tsx`: verification/login/logout/reset, profile-write recovery and seller-only entry. Gate legacy product writes until Stage 2; do not pretend persistence is fixed.
-5. After approval, add `firebase.json`, `.firebaserc`, foundation-only `firestore.rules` and emulator tests. `package.json` may add local rule/emulator tooling through the package manager. All product/public paths stay denied. Confirmed owner bootstraps admin; rule deployment requires explicit live approval after tests.
+5. Add `firebase.json`, `.firebaserc`, foundation-only `firestore.rules` and emulator tests after approval; `package.json` adds local tooling if needed. Product/public paths stay denied. Confirm owner-admin UID; separately approve live rule deployment after tests.
 
 No product migration/persistence/photos, public catalog, admin UI, Cloud pause/removal or integration cleanup in Stage 1. Initial seller approval can be owner-console-controlled.
 
@@ -86,7 +86,7 @@ Add `src/pages/Admin.tsx`, `src/lib/approvalRepository.ts`; update App, `src/pag
 
 ### Stage 4 — Release/cost gate
 
-Update regional constants/filters, HeroSection, FeaturesSection, Footer and `src/index.css`/related UI for honest claims/mobile/accessibility. Verify quotas/tests. Static Lovable hosting needs no active Cloud. Separately request Cloud pause approval after dependency/rollback checks; no deletion of accounts/data or generated-file/migration edits. Stored files can still consume credits while paused; recheck resources. [Hosting](https://docs.lovable.dev/features/hosting), [pause](https://docs.lovable.dev/features/database-pause-remove).
+Update regional filters, HeroSection/FeaturesSection/Footer and `src/index.css` for mobile/accessibility/honest claims. Check quotas/tests. Static hosting needs no active Cloud; separately approve Cloud pause after dependency checks. Preserve data/generated files/migrations; storage may still consume credits while paused. [Hosting](https://docs.lovable.dev/features/hosting), [pause](https://docs.lovable.dev/features/database-pause-remove).
 
 ## 6. Tests, risks and rollback
 
@@ -94,4 +94,4 @@ Retain emulator tests for anonymous/buyer/pending/seller/admin access, cross-sel
 
 Risks: public scraping/quota exhaustion, limited photo quality/capacity, partial signup, incorrect admin UID, stale approved versions and existing Cloud costs. No unlimited ₹0 or uptime guarantee.
 
-Rollback: record starting revision and console/rules evidence; small stages, tests before release. Keep Firebase UID/password, Cloud records and legacy browser keys. If unsafe, withdraw release and use reviewed restrictive rules/gate listing actions; never restore expired/open rules or market localStorage as a shared catalog. No deletion, paid backup or billing needed. Wait for approval of the specific stage before implementation.
+Rollback: record revision/rules/config; test small stages. Preserve Firebase UID/password, Cloud records/browser keys. Withdraw unsafe releases and gate listings with restrictive rules; never restore open/expired rules or treat localStorage as shared catalog. No deletion/paid backup/billing. Approval required per stage.
