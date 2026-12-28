@@ -1,4 +1,4 @@
-# Shadiwala: backend verification and staged implementation plan
+# Shadiwala: backend verification plan
 
 ## Decision and boundary
 
