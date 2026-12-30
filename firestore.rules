@@ -1,0 +1,54 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Matches the only Firestore document written by src/pages/Auth.tsx.
+    // No role, admin, approval, or other client-controlled privilege fields exist.
+    function isValidSignupDocument(userId) {
+      return request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'fullName',
+          'userType',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() > 0
+        && request.resource.data.userType == 'wholesaler'
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      // A user may get only their own account document; collection listing is denied.
+      allow get: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidSignupDocument(userId)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidSignupDocument(userId)
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      // No list or delete permission is granted because the app has no such flow.
+    }
+
+    // Products, seller profiles, public listings, admin/access records, and all
+    // other paths remain denied until their schemas and authorization are built.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
