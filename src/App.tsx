@@ -8,6 +8,8 @@ import Products from "./pages/Products";
 import Wholesaler from "./pages/Wholesaler";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import RequireRole from "./components/RequireRole";
+import { FirebaseAuthProvider } from "./hooks/useFirebaseAuth";
 
 const queryClient = new QueryClient();
 
@@ -17,14 +19,23 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/wholesaler" element={<Wholesaler />} />
-          <Route path="/auth" element={<Auth />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <FirebaseAuthProvider>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/products" element={<Products />} />
+            <Route
+              path="/wholesaler"
+              element={
+                <RequireRole allowedRole="wholesaler">
+                  <Wholesaler />
+                </RequireRole>
+              }
+            />
+            <Route path="/auth" element={<Auth />} />
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </FirebaseAuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
